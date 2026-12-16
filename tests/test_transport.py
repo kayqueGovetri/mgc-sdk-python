@@ -5,6 +5,7 @@ import pytest
 
 from mgc import transport as transport_module
 from mgc.config import ClientConfig
+from mgc.exceptions import HTTPError
 from mgc.region import Region
 from mgc.transport import Transport, get_package_version
 
@@ -82,7 +83,7 @@ def test_transport_initializes_http_client_with_base_url_timeout_and_headers():
     make_transport(config)
 
     client = FakeAsyncClient.instances[0]
-    assert client.base_url == "https://api.magalu.cloud/br-ne-1"
+    assert client.base_url == "https://api.magalu.cloud/br-ne1"
     assert client.timeout == 12.5
     assert client.headers == {
         "Accept": "application/json",
@@ -94,7 +95,7 @@ def test_transport_initializes_http_client_with_base_url_timeout_and_headers():
 def test_build_base_url_uses_configured_region():
     transport = make_transport(ClientConfig(region=Region.BR_NE1))
 
-    assert transport._build_base_url() == "https://api.magalu.cloud/br-ne-1"
+    assert transport._build_base_url() == "https://api.magalu.cloud/br-ne1"
 
 
 def test_build_headers_merges_defaults_user_agent_and_auth_headers():
@@ -144,15 +145,19 @@ def test_request_raises_payload_for_json_error_response():
     transport = make_transport()
     client = FakeAsyncClient.instances[0]
     client.responses.append(
-        FakeResponse(status_code=400, headers={"content-type": "application/json"}, json_data={"message": "invalid"})
+        FakeResponse(
+            status_code=400,
+            headers={"content-type": "application/json"},
+            json_data={"message": "invalid"},
+            text='{"message":"invalid"}',
+        )
     )
 
-    try:
+    with pytest.raises(HTTPError) as error:
         run(transport.request("POST", "/v1/resources"))
-    except Exception as exc:
-        assert exc.args == ({"message": "invalid"},)
-    else:
-        pytest.fail("Expected request to raise for JSON error response")
+
+    assert error.value.status_code == 400
+    assert error.value.body == '{"message":"invalid"}'
 
 
 @pytest.mark.parametrize(
