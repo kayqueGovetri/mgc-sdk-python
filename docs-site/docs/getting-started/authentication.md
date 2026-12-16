@@ -1,131 +1,33 @@
----
-title: Authentication
-description: Learn how to authenticate with the MGC SDK for Python.
----
+# Authentication and configuration
 
-# Authentication
-
-The MGC SDK authenticates using a **Magalu Cloud API Token**.
-
-Before using the SDK, generate an API Token from your Magalu Cloud account.
-
----
-
-## Generate an API Token
-
-1. Sign in to the Magalu Cloud Console.
-2. Navigate to **API Tokens**.
-3. Create a new token.
-4. Copy and store the token securely.
-
-> Keep your API Token secret. Never commit it to source control or expose it publicly.
-
----
-
-## Creating a Client
-
-Pass your API Token when creating the client.
-
-```python
-from mgc import MgcClient
-
-client = MgcClient(
-    api_token="YOUR_API_TOKEN"
-)
-```
-
-Once the client has been created, it can be reused throughout your application.
-
----
-
-## Using Environment Variables
-
-The recommended approach is storing your token in an environment variable.
-
-### Linux/macOS
-
-```bash
-export MGC_API_TOKEN="YOUR_API_TOKEN"
-```
-
-### Windows PowerShell
-
-```powershell
-$env:MGC_API_TOKEN="YOUR_API_TOKEN"
-```
-
-Then:
+Use exactly one HTTP credential: an API key or a JWT access token. Read secrets from the environment or a secret manager.
 
 ```python
 import os
+from mgc.client import Client
 
-from mgc import MgcClient
-
-client = MgcClient(
-    api_token=os.environ["MGC_API_TOKEN"]
-)
+client = Client(api_key=os.environ["MGC_API_TOKEN"])
+# Alternatively: Client(jwt_token=os.environ["MGC_JWT_TOKEN"])
 ```
 
----
+`jwt_token` accepts a token with or without the `Bearer ` prefix. Close the client with `await client.close()` or use `async with Client(...)`.
 
-## Using a `.env` File
-
-You may also use `python-dotenv`.
-
-Install:
-
-```bash
-pip install python-dotenv
-```
-
-Create a `.env` file:
-
-```text
-MGC_API_TOKEN=YOUR_API_TOKEN
-```
-
-Load it:
+## Region and request settings
 
 ```python
-import os
+from mgc.config import ClientConfig
+from mgc.region import Region
 
-from dotenv import load_dotenv
-
-from mgc import MgcClient
-
-load_dotenv()
-
-client = MgcClient(
-    api_token=os.environ["MGC_API_TOKEN"]
-)
+config = ClientConfig(region=Region.BR_NE1, timeout=60)
+client = Client(api_key=os.environ["MGC_API_TOKEN"], config=config)
 ```
 
----
+The default region is `br-se1`; the northeast region is `br-ne1`. Global products use `https://api.magalu.cloud` independently of the configured region. `ClientConfig` also accepts `base_url` and `global_base_url` for local testing or custom endpoints.
 
-## Security Best Practices
+The transport retries network failures, HTTP 429, and HTTP 5xx up to three attempts by default. Other HTTP failures raise `mgc.exceptions.HTTPError` with `status_code`, `body`, and `request_id`. Exhausted retries raise `RetryError` with `attempts` and `last_error`.
 
-- Never commit API tokens.
-- Never hardcode secrets in your source code.
-- Rotate tokens periodically.
-- Use separate tokens for development and production.
-- Grant only the permissions required for your application.
+Operations that expose `project_id` send it as `X-Project-Id`. The transport accepts `request_id` and sends `X-Request-ID`. See individual service methods for supported per-call arguments.
 
----
+## Object Storage credentials
 
-## Reusing the Client
-
-Creating a client is lightweight, but applications typically instantiate it once and reuse it.
-
-```python
-client = MgcClient(api_token=TOKEN)
-
-compute = client.compute
-network = client.network
-storage = client.object_storage
-```
-
----
-
-## Next Steps
-
-Now that authentication is configured, continue with the **Quick Start** guide to perform your first API requests.
+Object Storage uses separate S3 access and secret keys. Construct `ObjectStorage` directly, or provide `object_storage_access_key` and `object_storage_secret_key` to `Client` to populate `client.object_storage`. Its methods are synchronous because it uses boto3.

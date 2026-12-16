@@ -1,153 +1,43 @@
----
-title: Quick Start
-description: Create your first Magalu Cloud client and make your first API requests.
----
+# Quick start
 
-# Quick Start
-
-This guide demonstrates the basic workflow for using the MGC SDK.
-
-The typical workflow consists of:
-
-1. Create a client
-2. Authenticate
-3. Access a service
-4. Call an API operation
-
----
-
-## Create a Client
+HTTP services are asynchronous. Use `Client` as an async context manager and pass the API key from an environment variable.
 
 ```python
-from mgc import MgcClient
+import asyncio
+import os
 
-client = MgcClient(
-    api_token="YOUR_API_TOKEN"
-)
+from mgc.client import Client
+
+
+async def main():
+    async with Client(api_key=os.environ["MGC_API_TOKEN"]) as client:
+        page = await client.compute.virtual_machines.list(limit=10)
+        for instance in page["instances"]:
+            print(instance["id"], instance["status"])
+
+
+asyncio.run(main())
 ```
 
----
+The same client exposes `block_storage`, `audit`, `availability_zones`, `ssh_keys`, `tags`, and `kubernetes`. Global services use the global API endpoint even when a regional client is configured. See [service coverage](../service-coverage.md) for the current operation status.
 
-## Access a Service
-
-Services are exposed as attributes of the client.
-
-Example:
+For calls that need a project or trace ID, scope the headers to the current async task:
 
 ```python
-compute = client.compute
+with client.request_scope(project_id="PROJECT_ID", request_id="TRACE_ID"):
+    page = await client.network.vpcs.list()
 ```
 
-Depending on your installed SDK version, other services may include:
+Nested scopes restore the previous values when they exit. Methods with an explicit `project_id` argument can override the scoped project for one call.
 
-- Compute
-- Kubernetes
-- Block Storage
-- Object Storage
-- Networking
-- Load Balancer
-
----
-
-## Listing Resources
-
-Example:
+Object Storage uses separate S3 access and secret keys. Its boto3 methods are synchronous:
 
 ```python
-instances = client.compute.instances.list()
+from mgc.resources.object_storage.object_storage import ObjectStorage
 
-for instance in instances:
-    print(instance.name)
-```
-
----
-
-## Creating Resources
-
-Example:
-
-```python
-instance = client.compute.instances.create(
-    name="web-server",
-    image="ubuntu-24-04",
-    flavor="cloud-xs"
-)
-```
-
----
-
-## Retrieving a Resource
-
-```python
-instance = client.compute.instances.get(
-    instance_id="INSTANCE_ID"
-)
-```
-
----
-
-## Updating a Resource
-
-```python
-client.compute.instances.update(
-    instance_id="INSTANCE_ID",
-    name="production-web"
-)
-```
-
----
-
-## Deleting a Resource
-
-```python
-client.compute.instances.delete(
-    instance_id="INSTANCE_ID"
-)
-```
-
----
-
-## Error Handling
-
-Operations may raise exceptions returned by the SDK.
-
-```python
+storage = ObjectStorage(access_key="ACCESS_KEY", secret_key="SECRET_KEY")
 try:
-    client.compute.instances.list()
-
-except Exception as exc:
-    print(exc)
+    print(storage.buckets.list())
+finally:
+    storage.close()
 ```
-
-Specific exception types may be available depending on the SDK version.
-
----
-
-## Organizing Your Application
-
-A common pattern is creating a single client and sharing it across your application.
-
-```python
-from mgc import MgcClient
-
-client = MgcClient(api_token=TOKEN)
-
-compute = client.compute
-kubernetes = client.kubernetes
-storage = client.object_storage
-```
-
----
-
-## What's Next?
-
-Continue exploring the service documentation:
-
-- Compute
-- Kubernetes
-- Block Storage
-- Object Storage
-- Networking
-- Load Balancer
-
-Each service includes complete examples and API reference documentation.

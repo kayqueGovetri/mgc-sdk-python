@@ -15,9 +15,10 @@ This project aims to provide a Pythonic and developer-friendly interface for Mag
 
 - Pythonic API design
 - Async support using `httpx`
-- Typed Python interfaces
+- Explicit resource namespaces and dictionary responses
 - Modular service architecture
 - Easy authentication using API keys
+- JWT access tokens, project headers, request IDs, and retries
 - Open-source and community-driven
 - Designed for automation, scripting, and backend applications
 
@@ -66,102 +67,55 @@ if __name__ == "__main__":
 
 ## Authentication
 
-The SDK authenticates requests with a Magalu Cloud API key. Pass the key when
-creating the client:
+The SDK authenticates HTTP requests with an API key or JWT access token. Read credentials from the environment:
 
 ```python
+import os
 from mgc.client import Client
 
 client = Client(
-    api_key="YOUR_API_KEY"
+    api_key=os.environ["MGC_API_TOKEN"]
 )
+# Or: Client(jwt_token=os.environ["MGC_JWT_TOKEN"])
 ```
 
 ## Supported Services
 
-Current implementation status:
+Current method coverage, compared with `mgc-sdk-go` commit `2925cff`. Matching method names do not yet establish wire contract parity; see the [operation-by-operation coverage table](docs-site/docs/service-coverage.md).
 
-### Compute
+Selected read-only calls were validated against the live API on 2026-12-16; see the [live validation report](docs-site/docs/live-validation.md).
 
-- [x] Virtual Machines
-- [x] Images
-- [x] Machine Types
-- [x] Snapshots
-- [x] Backups
+| Product | Python namespace | Method surface |
+| --- | --- | --- |
+| Compute | `client.compute` | Instances, images, machine types, snapshots; Python-only backups |
+| Block Storage | `client.block_storage` | Volumes, snapshots, volume types, schedulers |
+| Object Storage | `client.object_storage` | Synchronous boto3 buckets and objects, including versioning and locks |
+| Audit | `client.audit` | Events and event types |
+| Availability Zones | `client.availability_zones` | Global zone listing |
+| Container Registry | `client.container_registry` | Registries, repositories, images, credentials, proxy caches, users, members, scans |
+| DBaaS | `client.dbaas` | Instances, replicas, clusters, engines, instance types, parameters, parameter groups |
+| IAM | `client.iam` | Members, roles, grants, permissions, service accounts, scopes |
+| Kubernetes | `client.kubernetes` | Clusters, node pools, flavors, versions |
+| Load Balancer | `client.load_balancer` | Balancers, listeners, backends, targets, health checks, certificates, ACLs |
+| Network | `client.network` | VPCs, subnets, ports, subnet pools, security groups, rules, public IPs, NAT, routes, peerings |
+| SSH Keys | `client.ssh_keys` | Global SSH key management |
+| Tags | `client.tags` | Tags, values, resource types, tagged resources |
 
-### Block Storage
+HTTP services use the async `Client`. Object Storage uses separate S3 credentials and synchronous boto3 methods. The default region is `br-se1`; use `ClientConfig(region=Region.BR_NE1)` for `br-ne1`. Global products route to `https://api.magalu.cloud`. See the [quick start](docs-site/docs/getting-started/quickstart.md) and [migration notes](docs-site/docs/migration.md).
 
-- [x] Volumes
-- [ ] Snapshots
-- [x] Volume type lookup
-
-### Networking
-
-- [ ] VPCs
-- [ ] Subnets
-- [ ] Security Groups
-- [ ] Public IPs
-
-### Kubernetes
-
-- [ ] Clusters
-- [ ] Node Pools
-
-### Database
-
-- [ ] DBaaS Instances
-- [ ] Replicas
-- [ ] Snapshots
-
-> The roadmap evolves based on community contributions and API availability.
+Use `with client.request_scope(project_id="PROJECT_ID", request_id="TRACE_ID"):` around an HTTP call to set project and request headers for that async task.
 
 ## Project Structure
 
 ```text
 mgc-sdk-python/
+├── src/mgc/client.py                 # public client and product namespaces
+├── src/mgc/transport.py              # shared async HTTP transport
+├── src/mgc/resources/                # HTTP and Object Storage services
+├── tests/                            # mocked HTTP and S3 tests
+├── docs-site/docs/                   # guides and operation inventory
 ├── examples/
-│   ├── block_storage/
-│   │   ├── snapshot/
-│   │   └── volume/
-│   └── compute/
-│       ├── backup/
-│       ├── images/
-│       ├── snapshot/
-│       └── virtual_machine/
-├── src/
-│   └── mgc/
-│       ├── resources/
-│       │   ├── block_storage/
-│       │   │   ├── block_storage.py
-│       │   │   ├── snapshots.py
-│       │   │   └── volumes.py
-│       │   └── compute/
-│       │       ├── backups.py
-│       │       ├── compute.py
-│       │       ├── images.py
-│       │       ├── machine_types.py
-│       │       ├── snapshots.py
-│       │       └── virtual_machines.py
-│       ├── __init__.py
-│       ├── auth.py
-│       ├── client.py
-│       ├── config.py
-│       ├── exceptions.py
-│       ├── region.py
-│       └── transport.py
-├── tests/
-│   ├── resources/
-│   │   ├── block_storage/
-│   │   └── compute/
-│   ├── conftest.py
-│   ├── test_client.py
-│   ├── test_config.py
-│   ├── test_region.py
-│   └── test_transport.py
-├── LICENSE
-├── Makefile
-├── pyproject.toml
-├── README.md
+└── pyproject.toml
 ```
 
 ## Why This Project?
@@ -209,11 +163,9 @@ make ruff-format-check
 
 ## Roadmap
 
-- [ ] Full Compute API coverage
-- [ ] Networking support
-- [ ] Kubernetes support
-- [ ] DBaaS support
-- [ ] Object Storage support
+- [x] Go SDK product namespaces and operation names
+- [ ] Contract tests for every Go operation
+- [ ] Live API validation
 - [ ] CLI integration
 - [ ] Complete documentation
 - [ ] Automated releases
