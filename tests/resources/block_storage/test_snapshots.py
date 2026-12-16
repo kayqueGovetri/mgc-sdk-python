@@ -16,7 +16,7 @@ def test_list_uses_default_pagination(fake_transport):
 
     assert result == {
         "method": "get",
-        "path": "block-storage/v1/snapshots",
+        "path": "volume/v1/snapshots",
         "kwargs": {"params": {"_limit": 50, "_offset": 0}},
     }
     assert fake_transport.calls == [result]
@@ -38,7 +38,7 @@ def test_list_includes_optional_sort_expand_and_name(fake_transport):
     assert fake_transport.calls == [
         {
             "method": "get",
-            "path": "block-storage/v1/snapshots",
+            "path": "volume/v1/snapshots",
             "kwargs": {
                 "params": {
                     "_limit": 10,
@@ -66,7 +66,7 @@ def test_create_with_volume_id(fake_transport):
     assert fake_transport.calls == [
         {
             "method": "post",
-            "path": "block-storage/v1/snapshots",
+            "path": "volume/v1/snapshots",
             "kwargs": {
                 "json": {
                     "name": "snapshot-name",
@@ -134,7 +134,7 @@ def test_get_builds_params(fake_transport, expand, expected_params):
 
     assert result == {
         "method": "get",
-        "path": "block-storage/v1/snapshots/snap-1",
+        "path": "volume/v1/snapshots/snap-1",
         "kwargs": {"params": expected_params},
     }
     assert fake_transport.calls == [result]
@@ -145,7 +145,7 @@ def test_delete_deletes_snapshot(fake_transport):
 
     assert run(resource.delete(snapshot_id="snap-1")) is None
     assert fake_transport.calls == [
-        {"method": "delete", "path": "block-storage/v1/snapshots/snap-1", "kwargs": {}},
+        {"method": "delete", "path": "volume/v1/snapshots/snap-1", "kwargs": {}},
     ]
 
 
@@ -157,7 +157,7 @@ def test_rename_renames_snapshot(fake_transport):
     assert fake_transport.calls == [
         {
             "method": "patch",
-            "path": "block-storage/v1/snapshots/snap-1/rename",
+            "path": "volume/v1/snapshots/snap-1/rename",
             "kwargs": {"json": {"name": "new-name"}},
         }
     ]

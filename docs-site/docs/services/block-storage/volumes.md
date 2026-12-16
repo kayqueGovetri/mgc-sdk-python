@@ -89,7 +89,7 @@ await client.block_storage.volumes.retype(
 ```python
 await client.block_storage.volumes.attach(
     "YOUR_VOLUME_ID",
-    instance_id="YOUR_INSTANCE_ID",
+    virtual_machine_id="YOUR_INSTANCE_ID",
 )
 ```
 

@@ -66,7 +66,7 @@ class Volumes:
                 params[key] = value
 
         return await self._transport.get(
-            "block-storage/v1/volumes",
+            "volume/v1/volumes",
             params=params,
         )
 
@@ -126,13 +126,12 @@ class Volumes:
             payload["availability_zone"] = availability_zone
 
         return await self._transport.post(
-            "block-storage/v1/volumes",
+            "volume/v1/volumes",
             json=payload,
         )
 
     async def delete(
         self,
-        *,
         volume_id: str,
     ) -> None:
         """Delete a block storage volume.
@@ -142,13 +141,13 @@ class Volumes:
         """
 
         await self._transport.delete(
-            f"block-storage/v1/volumes/{volume_id}",
+            f"volume/v1/volumes/{volume_id}",
         )
 
     async def get(
         self,
-        *,
         volume_id: str,
+        *,
         expand: list[str] | None = None,
     ) -> dict[str, Any]:
         """Get a block storage volume by ID.
@@ -167,14 +166,14 @@ class Volumes:
             params["expand"] = expand
 
         return await self._transport.get(
-            f"block-storage/v1/volumes/{volume_id}",
+            f"volume/v1/volumes/{volume_id}",
             params=params,
         )
 
     async def attach(
         self,
-        *,
         volume_id: str,
+        *,
         virtual_machine_id: str,
     ) -> None:
         """Attach a block storage volume to a virtual machine.
@@ -185,12 +184,11 @@ class Volumes:
         """
 
         await self._transport.post(
-            f"block-storage/v1/volumes/{volume_id}/attach/{virtual_machine_id}",
+            f"volume/v1/volumes/{volume_id}/attach/{virtual_machine_id}",
         )
 
     async def detach(
         self,
-        *,
         volume_id: str,
     ) -> None:
         """Detach a block storage volume from a virtual machine.
@@ -200,13 +198,13 @@ class Volumes:
         """
 
         await self._transport.post(
-            f"block-storage/v1/volumes/{volume_id}/detach",
+            f"volume/v1/volumes/{volume_id}/detach",
         )
 
     async def extend(
         self,
-        *,
         volume_id: str,
+        *,
         size: int,
     ) -> None:
         """Extend the size of a block storage volume.
@@ -217,14 +215,14 @@ class Volumes:
         """
 
         await self._transport.post(
-            f"block-storage/v1/volumes/{volume_id}/extend",
+            f"volume/v1/volumes/{volume_id}/extend",
             json={"size": size},
         )
 
     async def rename(
         self,
-        *,
         volume_id: str,
+        *,
         name: str,
     ) -> None:
         """Rename a block storage volume.
@@ -235,14 +233,14 @@ class Volumes:
         """
 
         await self._transport.patch(
-            f"block-storage/v1/volumes/{volume_id}/rename",
+            f"volume/v1/volumes/{volume_id}/rename",
             json={"name": name},
         )
 
     async def retype(
         self,
-        *,
         volume_id: str,
+        *,
         type_id: str | None = None,
         type_name: str | None = None,
     ) -> None:
@@ -265,7 +263,7 @@ class Volumes:
             raise ValueError("type_id or type_name is required")
 
         return await self._transport.post(
-            f"block-storage/v1/volumes/{volume_id}/retype",
+            f"volume/v1/volumes/{volume_id}/retype",
             json=payload,
         )
 
@@ -289,6 +287,17 @@ class Volumes:
             params["availability-zone"] = availability_zone
 
         return await self._transport.get(
-            "block-storage/v1/volume-types",
+            "volume/v1/volume-types",
             params=params,
         )
+
+    async def list_all(self, *, sort=None, expand=None, name=None):
+        volumes = []
+        offset = 0
+        while True:
+            page = await self.list(limit=50, offset=offset, sort=sort, expand=expand, name=name)
+            batch = page["volumes"]
+            volumes.extend(batch)
+            if len(batch) < 50:
+                return volumes
+            offset += 50
