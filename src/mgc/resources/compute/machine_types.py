@@ -51,3 +51,14 @@ class MachineTypes:
             "compute/v1/machine-types",
             params=params,
         )
+
+    async def list_all(self, *, sort=None):
+        types = []
+        offset = 0
+        while True:
+            page = await self.list(limit=50, offset=offset, sort=sort)
+            batch = page["machine_types"]
+            types.extend(batch)
+            if len(batch) < 50:
+                return types
+            offset += 50

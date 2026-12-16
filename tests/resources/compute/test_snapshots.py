@@ -89,21 +89,13 @@ def test_delete_deletes_snapshot(fake_transport):
     assert fake_transport.calls == [{"method": "delete", "path": "compute/v1/snapshots/snap-1", "kwargs": {}}]
 
 
-@pytest.mark.parametrize(
-    ("instance_id", "expected_json"),
-    [
-        (None, {}),
-        ("vm-1", {"instance_id": "vm-1"}),
-    ],
-)
-def test_restore_builds_optional_instance_payload(fake_transport, instance_id, expected_json):
+def test_restore_posts_new_instance_payload(fake_transport):
     resource = make_resource(fake_transport)
+    body = {"name": "restored-vm", "machine_type": {"id": "type-1"}}
 
-    run(resource.restore("snap-1", instance_id=instance_id))
+    run(resource.restore("snap-1", body))
 
-    assert fake_transport.calls == [
-        {"method": "post", "path": "compute/v1/snapshots/snap-1/restore", "kwargs": {"json": expected_json}}
-    ]
+    assert fake_transport.calls == [{"method": "post", "path": "compute/v1/snapshots/snap-1", "kwargs": {"json": body}}]
 
 
 @pytest.mark.parametrize(
