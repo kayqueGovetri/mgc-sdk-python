@@ -34,6 +34,6 @@ See the [Buckets documentation](buckets/).
 
 ### Objects
 
-Object management will be documented here as the Object Storage object operations become available.
+Object upload, download, listing, deletion, metadata, version listing, presigned URLs, copy, and lock operations are available through synchronous boto3 calls.
 
 See the [Objects documentation](objects/).
