@@ -46,6 +46,9 @@ Copyright &copy; 2026 The authors
 # Read more: https://zensical.org/docs/setup/navigation/
 nav = [
   { "Home" = "index.md" },
+  { "Service coverage" = "service-coverage.md" },
+  { "Live validation" = "live-validation.md" },
+  { "Migration" = "migration.md" },
 
   { "Getting Started" = [
       { "Overview" = "getting-started/index.md" },
@@ -71,13 +74,18 @@ nav = [
           { "Volumes" = "services/block-storage/volumes.md" },
           { "Snapshots" = "services/block-storage/snapshots.md" },
           { "Volume Types" = "services/block-storage/volume-types.md" },
+          { "Schedulers" = "services/block-storage/schedulers.md" },
         ]
       },
       { "Object Storage" = [
           { "Overview" = "services/object-storage/index.md" },
           { "Buckets" = "services/object-storage/buckets.md" },
+          { "Objects" = "services/object-storage/objects.md" },
         ]
       },
+      { "Global and Audit" = "services/global-services.md" },
+      { "Kubernetes" = "services/kubernetes.md" },
+      { "Additional HTTP products" = "services/http-products.md" },
     ]
   },
 ]

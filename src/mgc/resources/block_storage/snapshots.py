@@ -48,7 +48,7 @@ class Snapshots:
                 params[key] = value
 
         return await self._transport.get(
-            "block-storage/v1/snapshots",
+            "volume/v1/snapshots",
             params=params,
         )
 
@@ -84,7 +84,7 @@ class Snapshots:
             raise ValueError("volume_id or volume_name is required")
 
         return await self._transport.post(
-            "block-storage/v1/snapshots",
+            "volume/v1/snapshots",
             json=payload,
         )
 
@@ -99,7 +99,7 @@ class Snapshots:
             snapshot_id: ID of the snapshot to delete.
         """
         await self._transport.delete(
-            f"block-storage/v1/snapshots/{snapshot_id}",
+            f"volume/v1/snapshots/{snapshot_id}",
         )
 
     async def get(
@@ -123,7 +123,7 @@ class Snapshots:
             params["expand"] = expand
 
         return await self._transport.get(
-            f"block-storage/v1/snapshots/{snapshot_id}",
+            f"volume/v1/snapshots/{snapshot_id}",
             params=params,
         )
 
@@ -140,6 +140,26 @@ class Snapshots:
             name: New name for the snapshot.
         """
         await self._transport.patch(
-            f"block-storage/v1/snapshots/{snapshot_id}/rename",
+            f"volume/v1/snapshots/{snapshot_id}/rename",
             json={"name": name},
+        )
+
+    async def list_all(self, *, sort=None, expand=None):
+        snapshots = []
+        offset = 0
+        while True:
+            page = await self.list(limit=50, offset=offset, sort=sort, expand=expand)
+            batch = page["snapshots"]
+            snapshots.extend(batch)
+            if len(batch) < 50:
+                return snapshots
+            offset += 50
+
+    async def copy(self, snapshot_id: str, destination_region: str):
+        from mgc.resources._rest import path_part
+
+        path_part(destination_region, "destination_region")
+        return await self._transport.post(
+            f"volume/v1/snapshots/{path_part(snapshot_id)}/copy",
+            json={"destination_region": destination_region},
         )

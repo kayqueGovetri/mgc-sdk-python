@@ -1,23 +1,9 @@
 import asyncio
-import sys
-import types
 
+from mgc import client as client_module
+from mgc.client import ApiKeyAuth, Client
 from mgc.config import ClientConfig
 from mgc.region import Region
-
-fake_compute_module = types.ModuleType("mgc.resources.compute.compute")
-
-
-class ImportedCompute:
-    def __init__(self, transport):
-        self.transport = transport
-
-
-fake_compute_module.Compute = ImportedCompute
-sys.modules["mgc.resources.compute.compute"] = fake_compute_module
-
-from mgc import client as client_module  # noqa: E402
-from mgc.client import ApiKeyAuth, Client  # noqa: E402
 
 
 def run(coro):

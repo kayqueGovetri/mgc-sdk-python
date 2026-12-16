@@ -21,7 +21,7 @@ def test_list_uses_default_pagination(fake_transport):
     assert result == {
         "method": "get",
         "path": "compute/v1/instances",
-        "kwargs": {"params": {"_limit": 50, "_offset": 0}},
+        "kwargs": {"params": {"_limit": 50, "_offset": 0}, "headers": {"x-api-version": "1.1"}},
     }
     assert fake_transport.calls == [result]
 
@@ -40,8 +40,9 @@ def test_list_includes_optional_sort_and_expand(fake_transport):
                     "_limit": 10,
                     "_offset": 20,
                     "_sort": "name:asc",
-                    "expand": ["image", "machine_type"],
-                }
+                    "expand": "image,machine_type",
+                },
+                "headers": {"x-api-version": "1.1"},
             },
         }
     ]
@@ -51,7 +52,7 @@ def test_list_includes_optional_sort_and_expand(fake_transport):
     ("expand", "expected_params"),
     [
         (None, {}),
-        (["image"], {"expand": ["image"]}),
+        (["image"], {"expand": "image"}),
     ],
 )
 def test_get_builds_params(fake_transport, expand, expected_params):
@@ -62,7 +63,7 @@ def test_get_builds_params(fake_transport, expand, expected_params):
     assert result == {
         "method": "get",
         "path": "compute/v1/instances/vm-1",
-        "kwargs": {"params": expected_params},
+        "kwargs": {"params": expected_params, "headers": {"x-api-version": "1.1"}},
     }
     assert fake_transport.calls == [result]
 
@@ -82,7 +83,7 @@ def test_create_with_minimal_payload(fake_transport):
     assert fake_transport.calls == [
         {
             "method": "post",
-            "path": "/v1/instances",
+            "path": "compute/v1/instances",
             "kwargs": {
                 "json": {
                     "name": "vm-1",

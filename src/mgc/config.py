@@ -13,4 +13,10 @@ class ClientConfig:
     """
 
     region: str = Region.BR_SE1
-    timeout: float = 30.0
+    timeout: float = 900.0
+    base_url: str = "https://api.magalu.cloud"
+    global_base_url: str = "https://api.magalu.cloud"
+    max_attempts: int = 3
+    retry_initial_interval: float = 1.0
+    retry_max_interval: float = 30.0
+    retry_backoff_factor: float = 2.0

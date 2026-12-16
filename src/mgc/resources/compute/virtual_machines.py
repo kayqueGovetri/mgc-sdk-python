@@ -23,6 +23,8 @@ class VirtualMachines:
         offset: int = 0,
         sort: str | None = None,
         expand: list[str] | None = None,
+        name: str | None = None,
+        project_id: str | None = None,
     ) -> dict[str, Any]:
         """List virtual machines.
 
@@ -45,18 +47,39 @@ class VirtualMachines:
             params["_sort"] = sort
 
         if expand:
-            params["expand"] = expand
+            params["expand"] = ",".join(expand)
+
+        if name is not None:
+            params["name"] = name
+
+        kwargs = {"params": params, "headers": {"x-api-version": "1.1"}}
+        if project_id:
+            kwargs["project_id"] = project_id
 
         return await self._transport.get(
             "compute/v1/instances",
-            params=params,
+            **kwargs,
         )
+
+    async def list_all(self, *, sort=None, expand=None, name=None, project_id=None):
+        instances = []
+        offset = 0
+        while True:
+            response = await self.list(
+                limit=50, offset=offset, sort=sort, expand=expand, name=name, project_id=project_id
+            )
+            batch = response["instances"]
+            instances.extend(batch)
+            if len(batch) < 50:
+                return instances
+            offset += 50
 
     async def get(
         self,
         instance_id: str,
         *,
         expand: list[str] | None = None,
+        project_id: str | None = None,
     ) -> dict[str, Any]:
         """Get a virtual machine by ID.
 
@@ -71,11 +94,15 @@ class VirtualMachines:
         params = {}
 
         if expand:
-            params["expand"] = expand
+            params["expand"] = ",".join(expand)
+
+        kwargs = {"params": params, "headers": {"x-api-version": "1.1"}}
+        if project_id:
+            kwargs["project_id"] = project_id
 
         return await self._transport.get(
             f"compute/v1/instances/{instance_id}",
-            params=params,
+            **kwargs,
         )
 
     async def create(
@@ -124,7 +151,7 @@ class VirtualMachines:
             payload["network"] = network
 
         return await self._transport.post(
-            "/v1/instances",
+            "compute/v1/instances",
             json=payload,
         )
 
@@ -234,4 +261,30 @@ class VirtualMachines:
                     "id": machine_type_id,
                 }
             },
+        )
+
+    async def get_first_windows_password(self, instance_id: str, *, project_id=None):
+        from mgc.resources._rest import path_part
+
+        kwargs = {"project_id": project_id} if project_id else {}
+        return await self._transport.get(
+            f"compute/v1/instances/config/{path_part(instance_id, 'instance_id')}/first-windows-password",
+            **kwargs,
+        )
+
+    async def attach_network_interface(self, body: dict, *, project_id=None):
+        kwargs = {"project_id": project_id} if project_id else {}
+        return await self._transport.post("compute/v1/instances/network-interface/attach", json=body, **kwargs)
+
+    async def detach_network_interface(self, body: dict, *, project_id=None):
+        kwargs = {"project_id": project_id} if project_id else {}
+        return await self._transport.post("compute/v1/instances/network-interface/detach", json=body, **kwargs)
+
+    async def init_log(self, instance_id: str, *, max_lines=None, project_id=None):
+        from mgc.resources._rest import path_part
+
+        kwargs = {"project_id": project_id} if project_id else {}
+        params = {"max-lines-count": max_lines} if max_lines is not None else {}
+        return await self._transport.get(
+            f"compute/v1/instances/{path_part(instance_id, 'instance_id')}/init-logs", params=params, **kwargs
         )

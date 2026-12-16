@@ -10,7 +10,7 @@ def test_client_config_defaults():
     config = ClientConfig()
 
     assert config.region == Region.BR_SE1
-    assert config.timeout == 30.0
+    assert config.timeout == 900.0
 
 
 def test_client_config_accepts_custom_values():

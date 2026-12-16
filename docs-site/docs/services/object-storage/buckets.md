@@ -67,6 +67,8 @@ storage = ObjectStorage(
 )
 
 storage.buckets.delete("my-example-bucket")
+# For a bucket containing objects or old versions:
+# storage.buckets.delete("my-example-bucket", recursive=True)
 ```
 
 ## Check if a Bucket Exists

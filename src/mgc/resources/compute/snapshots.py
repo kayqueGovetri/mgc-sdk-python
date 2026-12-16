@@ -128,27 +128,47 @@ class Snapshots:
     async def restore(
         self,
         snapshot_id: str,
-        *,
-        instance_id: str | None = None,
+        body: dict,
     ) -> dict[str, Any]:
         """Restore a snapshot.
 
         Args:
             snapshot_id: ID of the snapshot to restore.
-            instance_id: Optional target virtual machine ID.
+            body: New instance settings, including name and machine_type.
 
         Returns:
             Parsed API response containing restore data.
         """
 
-        payload = {}
-
-        if instance_id:
-            payload["instance_id"] = instance_id
-
         return await self._transport.post(
-            f"compute/v1/snapshots/{snapshot_id}/restore",
-            json=payload,
+            f"compute/v1/snapshots/{snapshot_id}",
+            json=body,
+        )
+
+    async def list_all(self, *, sort=None, expand=None):
+        snapshots = []
+        offset = 0
+        while True:
+            page = await self.list(limit=50, offset=offset, sort=sort, expand=expand)
+            batch = page["snapshots"]
+            snapshots.extend(batch)
+            if len(batch) < 50:
+                return snapshots
+            offset += 50
+
+    async def rename(self, snapshot_id: str, name: str):
+        from mgc.resources._rest import path_part
+
+        path_part(name, "name")
+        return await self._transport.patch(f"compute/v1/snapshots/{path_part(snapshot_id)}/rename", json={"name": name})
+
+    async def copy(self, snapshot_id: str, destination_region: str):
+        from mgc.resources._rest import path_part
+
+        path_part(destination_region, "destination_region")
+        return await self._transport.post(
+            f"compute/v1/snapshots/{path_part(snapshot_id)}/copy",
+            json={"destination_region": destination_region},
         )
 
     async def create_from_instance(
